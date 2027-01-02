@@ -52,21 +52,10 @@ jobs:
           name: prod-app-artifact
           path: ${{ env.DEPLOYMENT_FOLDER }}/public
 
-      - name: "Render Templates (Master)"
-        if: ${{ github.ref_name == 'master' }}
+      - name: "Prepare deployment templates"
         uses: ionos-deploy-now/template-renderer-action@v2
-        id: template-prod
         with:
-          input-directory: .deploy-now/homepage-php/production
-          output-directory: ${{ env.DEPLOYMENT_FOLDER }}
-          intermediate-data-file: ${{ env.DEPLOYMENT_FOLDER }}/.template-renderer-data
-
-      - name: "Render Templates (Staging)"
-        if: ${{ github.ref_name != 'master' }}
-        uses: ionos-deploy-now/template-renderer-action@v2
-        id: template-staging
-        with:
-          input-directory: .deploy-now/homepage-php/staging
+          input-directory: .deploy-now/homepage-php
           output-directory: ${{ env.DEPLOYMENT_FOLDER }}
           intermediate-data-file: ${{ env.DEPLOYMENT_FOLDER }}/.template-renderer-data
 

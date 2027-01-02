@@ -8,6 +8,7 @@ deploy:
       - assets/app/
       - .env.dev
       - .env.test
+      - .env.test.functional
       - phpunit.xml
       - phpunit.xml.dist
       - phpstan.neon
@@ -36,6 +37,7 @@ deploy:
       - assets/app/
       - .env.dev
       - .env.test
+      - .env.test.functional
       - phpunit.xml
       - phpunit.xml.dist
       - phpstan.neon

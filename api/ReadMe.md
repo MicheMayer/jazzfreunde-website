@@ -55,25 +55,24 @@ From the API directory, run this once on a fresh checkout to generate local cred
 )
 ```
 
-### Deploy OAuth signing keys
+### Generate OAuth signing keys
 
-For each Deploy Now deployment, add these GitHub Actions repository secrets:
+Generate a new RSA key pair in a private temporary directory:
 
-- `IONOS_DEPLOYMENT_<ID>_OAUTH_PRIVATE_KEY`
-- `IONOS_DEPLOYMENT_<ID>_OAUTH_PUBLIC_KEY`
-- `IONOS_DEPLOYMENT_<ID>_OAUTH_PASSPHRASE` (only for an encrypted private key)
+```bash
+(
+  set -eu
+  umask 077
+  key_dir=$(mktemp -d)
+  openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -aes-256-cbc -out "$key_dir/private.pem"
+  openssl pkey -in "$key_dir/private.pem" -pubout -out "$key_dir/public.pem"
+  printf 'Key pair saved in %s\n' "$key_dir"
+)
+```
 
-Use the same `IONOS_DEPLOYMENT_<ID>` prefix as the existing SSH username secret. The deployment ID is uppercase with underscores in place of hyphens. Use the full multiline RSA PEM contents, not file paths or base64. The signing key action and the deployed application use the same deployment-specific passphrase.
+OpenSSL prompts for the passphrase when it writes the private key and again when it reads it to derive the public key. Use a long random hexadecimal passphrase (for example, from `openssl rand -hex 32`). To generate an unencrypted key instead, omit `-aes-256-cbc`. Store the private key and passphrase securely and keep them out of Git.
 
- Also set the GitHub Actions repository secrets `OAUTH_STAGING_ENCRYPTION_KEY` and `OAUTH_PRODUCTION_ENCRYPTION_KEY`. Generate a separate value for each environment with `openssl rand -hex 32` and keep each value stable across deployments.
-
-Build a new artifact before deploying this change. The [signing key action](../.github/actions/write-oauth-signing-keys/action.yaml) writes the key pair to `config/jwt` immediately before upload to IONOS. Apache denies direct HTTP access to the entire `config` directory. The keys are not included in the stored build artifact. Keep them out of Git.
-
-### Provision the OAuth client
-
-Recurring Deploy Now deployments provision the client after migrations and before leaving maintenance mode. Set the GitHub Actions repository secret `OAUTH_STAGING_REDIRECT_URI` for staging and `OAUTH_PRODUCTION_REDIRECT_URI` for production to the exact HTTPS callback for each environment.
-
-If the callback URL contains an apostrophe, use `%27` instead in both the secret and the webapp's redirect URI. The two URLs must match exactly.
+### Provision the OAuth client manually
 
 For local setup or initial deployment, run migrations and then run this from the API directory with the environment's exact callback URL:
 
@@ -94,6 +93,16 @@ The frontend uses Symfony's [Twig](https://twig.symfony.com/) by default.
 Together with [Symfony UX](https://ux.symfony.com/) and [Symfony UX React](https://symfony.com/bundles/ux-react/current/index.html), this enables React components to be integrated as micro frontends.
 
 To compile the Encore components, run the VS Code task `build encore`.
+
+## Deploy Now Configuration
+
+### GitHub Environment per deployment
+
+In **Settings > Environments**, create one GitHub Environment for each staging or production deployment. Use the Deploy Now deployment ID exactly as it appears, including hyphens. The [deployment workflow](../.github/workflows/deploy-to-ionos.yaml) selects the environment by that ID, not by branch name.
+
+Deploy now creates new secrets for the database for each environment on the repository level. Read those secrets by using Deploy Nows deployment viewer and create them again as environment level secrets.
+
+ Keep `IONOS_API_KEY` as a repository secret: orchestration, artifact upload, and completion notification run without a deployment environment. Keep the deployment-specific `IONOS_DEPLOYMENT_<ID>_SSH_USERNAME` repository secrets as well, using uppercase deployment IDs with underscores in place of hyphens. Provide `IONOS_SSH_KEY` either at repository level or in every deployment environment.
 
 ## Development Workflow
 

@@ -35,6 +35,7 @@ jobs:
     strategy:
       matrix:
         deployment-id: ${{ fromJson(inputs.deployment-ids) }}
+    environment: ${{ matrix.deployment-id }}
     outputs:
       site-url: ${{ fromJson(steps.deployment.outputs.info).site-url }}
     steps:
@@ -89,7 +90,11 @@ jobs:
         id: template
         with:
           deployment-id: ${{ matrix.deployment-id }}
-          data: "[${{ steps.deployment.outputs.template-variables }}, ${{ toJson(secrets) }}, ${{ toJson(steps.commitinfo.outputs) }}]"
+          data: >-
+            [${{ toJson(vars) }},
+            ${{ steps.deployment.outputs.template-variables }},
+            ${{ toJson(secrets) }},
+            ${{ toJson(steps.commitinfo.outputs) }}]
           input-directory: deployment
           output-directory: deployment
           intermediate-data-file: deployment/.template-renderer-data
@@ -110,9 +115,9 @@ jobs:
       - name: Write OAuth signing keys
         uses: ./deployment-actions/.github/actions/write-oauth-signing-keys
         with:
-          private-key: ${{ secrets[format('{0}_OAUTH_PRIVATE_KEY', env.IONOS_DEPLOYMENT_SECRET_PREFIX)] }}
-          public-key: ${{ secrets[format('{0}_OAUTH_PUBLIC_KEY', env.IONOS_DEPLOYMENT_SECRET_PREFIX)] }}
-          passphrase: ${{ secrets[format('{0}_OAUTH_PASSPHRASE', env.IONOS_DEPLOYMENT_SECRET_PREFIX)] }}
+          private-key: ${{ secrets.OAUTH_PRIVATE_KEY }}
+          public-key: ${{ secrets.OAUTH_PUBLIC_KEY }}
+          passphrase: ${{ secrets.OAUTH_PASSPHRASE }}
 
       - name: Deploy to IONOS
         uses: ionos-deploy-now/deploy-to-ionos-action@v2
